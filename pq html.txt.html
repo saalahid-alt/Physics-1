@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Space Mission: Exo-Planet Voyage</title>
+    <!-- jsPDF Library for Authentic PDF Generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #0d1117;
+            --card-bg: #161b22;
+            --accent-blue: #58a6ff;
+            --accent-green: #238636;
+            --accent-red: #da3633;
+            --accent-gold: #d29922;
+            --text-color: #c9d1d9;
+            --text-light: #f0f6fc;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            background-color: var(--card-bg);
+            border: 1px solid #30363d;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+        }
+
+        h1, h2, h3 {
+            color: var(--text-light);
+            text-align: center;
+        }
+
+        h1 { border-bottom: 2px solid var(--accent-blue); padding-bottom: 10px; }
+
+        .screen { display: none; }
+        .active { display: block; }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        input[type="text"], textarea {
+            width: 100%;
+            padding: 10px;
+            background-color: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 5px;
+            color: var(--text-light);
+            box-sizing: border-box;
+        }
+
+        button {
+            background-color: var(--accent-blue);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            width: 100%;
+            margin-top: 15px;
+            transition: opacity 0.2s;
+        }
+
+        button:hover { opacity: 0.9; }
+        button:disabled { background-color: #21262d; color: #8b949e; cursor: not-allowed; border: 1px solid #30363d; }
+        button.red-btn { background-color: var(--accent-red); }
+        button.green-btn { background-color: var(--accent-green); }
+
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #21262d;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            font-family: monospace;
+            font-size: 14px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .fuel-container {
+            width: 100%;
+            background-color: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            height: 24px;
+            margin-bottom: 15px;
+            overflow: hidden;
+            display: none;
+            position: relative;
+        }
+
+        .fuel-bar {
+            height: 100%;
+            width: 0%;
+            background-color: var(--accent-green);
+            transition: width 0.4s ease, background-color 0.3s ease;
+        }
+
+        .fuel-text {
+            position: absolute;
+            width: 100%;
+            text-align: center;
+            font-weight: bold;
+            font-family: monospace;
+            font-size: 13px;
+            line-height: 24px;
+            color: var(--text-light);
+            text-shadow: 1px 1px 2px black;
+        }
+
+        .problem-card {
+            background: #1f242c;
+            border-left: 4px solid var(--accent-blue);
+            padding: 20px;
+            border-radius: 0 5px 5px 0;
+            margin-bottom: 20px;
+        }
+
+        .threat-alert-box {
+            background-color: rgba(218, 54, 51, 0.15);
+            border: 2px dashed var(--accent-red);
+            color: #ff7b72;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            font-weight: bold;
+            text-align: center;
+            font-family: monospace;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.8; }
+            50% { opacity: 1; border-color: var(--accent-gold); color: var(--accent-gold); }
+            100% { opacity: 0.8; }
+        }
+
+        .feedback-zone {
+            padding: 12px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            font-weight: bold;
+            display: none;
+        }
+
+        .feedback-correct { background-color: rgba(35, 134, 54, 0.2); border: 1px solid var(--accent-green); color: #56d364; }
+        .feedback-wrong { background-color: rgba(218, 54, 51, 0.2); border: 1px solid var(--accent-red); color: #f85149; }
+
+        .action-zone {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            font-size: 13px;
+        }
+
+        th, td {
+            border: 1px solid #30363d;
+            padding: 10px;
+            text-align: left;
+        }
+
+        th { background-color: #1f242c; }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: var(--card-bg);
+            border: 2px solid var(--accent-red);
+            padding: 20px;
+            border-radius: 10px;
+            z-index: 1000;
+            box-shadow: 0 0 20px rgba(218,54,51,0.5);
+            width: 80%;
+            max-width: 500px;
+        }
+
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.7);
+            z-index: 999;
+        }
+
+        .lockout-card {
+            background-color: rgba(218, 54, 51, 0.1);
+            border: 2px solid var(--accent-red);
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- INTRO SCREEN -->
+    <div id="screen-intro" class="screen active">
+        <h1>🚀 MISSION BRIEFING: SYSTEM STARBOUND</h1>
+        <p><strong>Game Rule:</strong> Your crew must travel to a newly discovered exoplanet by refueling and piloting your starship through anomalous space environments. Gather vital minerals upon arrival.</p>
+        <p style="color: var(--accent-gold); font-weight: bold; text-align: center;">⚠️ NOTICE: Each group and section has exactly ONE ATTEMPT to run this mission registry.</p>
+        <hr>
+        <div class="form-group">
+            <label>Group Name:</label>
+            <input type="text" id="input-group-name" placeholder="e.g., Alpha Centauri Crews">
+        </div>
+        <div class="form-group">
+            <label>Starship Designation Name:</label>
+            <input type="text" id="input-ship-name" placeholder="e.g., SS Enterprise, Millennium Falcon, Dreadnought">
+        </div>
+        <div class="form-group">
+            <label>Section:</label>
+            <input type="text" id="input-section" placeholder="e.g., Grade 11 - Einstein">
+        </div>
+        <div class="form-group">
+            <label>List of Members:</label>
+            <textarea id="input-members" rows="3" placeholder="Enter name of each member..."></textarea>
+        </div>
+        <button onclick="startMission()">Launch Mission</button>
+    </div>
+
+    <!-- LOCKOUT LOCK SCREEN -->
+    <div id="screen-lockout" class="screen">
+        <div class="lockout-card">
+            <h2 style="color: var(--accent-red); margin-top: 0;">🚨 ATTEMPT DENIED: MISSION TAMPERING BLOCK</h2>
+            <p>Our centralized star-fleet terminal logs state that <strong><span id="lockout-group-display" style="color:var(--accent-gold)"></span></strong> from section <strong><span id="lockout-section-display" style="color:var(--accent-gold)"></span></strong> has already completed their voyage data transmission.</p>
+            <p>To preserve academic validation controls, multiple attempts from the same group identifier are strictly locked out.</p>
+            <hr style="border-color: var(--accent-red);">
+            <button style="background-color: #21262d; border: 1px solid #30363d;" onclick="location.reload()">Return to Identification Deck</button>
+        </div>
+    </div>
+
+    <!-- GAMEPLAY SCREEN -->
+    <div id="screen-game" class="screen">
+        <h2 id="round-title">Round</h2>
+        
+        <div id="fuel-gauge-zone" class="fuel-container">
+            <div id="fuel-gauge-text" class="fuel-text">FUEL: 0 / 400 L</div>
+            <div id="fuel-gauge-bar" class="fuel-bar"></div>
+        </div>
+
+        <div class="hud">
+            <div>🛸 Starship: <span id="hud-ship-name" style="color:var(--accent-gold); font-weight:bold;"></span></div>
+            <div>🚀 Status: <span id="hud-status" style="color:var(--accent-blue);">Refueling...</span></div>
+            <div>⚡ Fuel Volume: <span id="hud-fuel" style="color:var(--accent-gold);">0 L</span></div>
+            <div>🎯 Accuracy: <span id="hud-score" style="color:var(--accent-green);">0/8</span></div>
+        </div>
+
+        <div id="threat-alert" class="threat-alert-box" style="display: none;"></div>
+
+        <div class="problem-card">
+            <p id="problem-text">Loading starship telemetry data...</p>
+        </div>
+
+        <div id="game-feedback" class="feedback-zone"></div>
+
+        <div class="form-group">
+            <label>Enter Telemetry Solution:</label>
+            <input type="text" id="game-input" placeholder="Type standard notation or scientific (e.g. 3.0x10^5 or 300000)">
+        </div>
+
+        <div class="action-zone">
+            <button id="submit-ans-btn" onclick="checkAnswer()">Execute Input</button>
+            <button id="next-q-btn" class="green-btn" onclick="advanceQuestion()" style="display: none;">Proceed to Next Telemetry Matrix ➡️</button>
+        </div>
+    </div>
+
+    <!-- REDEMPTION MODAL -->
+    <div id="overlay" class="overlay"></div>
+    <div id="redemption-modal" class="modal">
+        <h3 style="color: var(--accent-red);">🚨 CRITICAL SYSTEMS FAILURE: RESERVES RECOVERY</h3>
+        <p>Your propulsion drive is fully starved of core propellant! To harvest alternative fuel loops from adjacent anomalies, execute this override sequence immediately.</p>
+        <p><strong style="color: var(--accent-gold);">System Note: Each consecutive system breakdown triggers escalations in emergency equation difficulty.</strong></p>
+        <div class="problem-card" style="border-left-color: var(--accent-red);" id="redemption-text"></div>
+        <input type="text" id="redemption-input" placeholder="Type solution here">
+        <button class="red-btn" onclick="submitRedemption()">Inject Alternative Reserves</button>
+    </div>
+
+    <!-- RESULTS SCREEN / SUMMARY REPORT -->
+    <div id="screen-results" class="screen">
+        <h2>🛰️ DEBRIEFING: MISSION SUMMARY REPORT</h2>
+        <h3 id="mineral-celebration" style="color: var(--accent-gold); font-size: 24px;"></h3>
+        
+        <div class="hud" style="flex-direction: column; gap: 10px;">
+            <div><strong>Group Name:</strong> <span id="summary-group"></span></div>
+            <div><strong>Starship Vessel:</strong> <span id="summary-ship" style="color:var(--accent-blue); font-weight:bold;"></span></div>
+            <div><strong>Section:</strong> <span id="summary-section"></span></div>
+            <hr style="border-color:#30363d; width:100%;">
+            <div>📈 Round 1 (Scientific Notation): <span id="res-r1"></span>/8 items correct.</div>
+            <div>📈 Round 2 (Operations): <span id="res-r2"></span>/8 items correct.</div>
+            <div>📈 Round 3 (Unit Conversion): <span id="res-r3"></span>/9 items correct.</div>
+            <div>⛽ Total Fuel Harvested in R1: <span id="res-fuel-col" style="color:var(--accent-green)"></span> L</div>
+            <div>🔥 Total Fuel Burned in R2: <span id="res-fuel-con" style="color:var(--accent-red)"></span> L</div>
+        </div>
+
+        <h3>📋 On-Screen Log Summary</h3>
+        <div style="overflow-x:auto; max-height: 250px; border: 1px solid #30363d; margin-bottom: 20px;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Round</th>
+                        <th>Problem To Solve</th>
+                        <th>Your Answer</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="summary-log-rows"></tbody>
+            </table>
+        </div>
+
+        <button class="green-btn" onclick="generatePDFReport()">📥 Download Certified PDF Mission Report</button>
+        <button class="sec-btn" style="background:#21262d; border:1px solid #30363d; color:white; width:100%; margin-top:10px;" onclick="location.reload()">Restart for New Group</button>
+    </div>
+</div>
+
+<script>
+    // --- GLOBAL DATA STRUCTS ---
+    const round1Questions = [
+        { q: "Calculate the distance of the starship to local satellite in standard meters. The readout shows 450,000,000 meters. Convert to Scientific Notation.", shortForm: "[Convert]: 450,000,000 to Scientific Notation", a: ["4.5x10^8", "4.50x10^8", "4.5*10^8"] },
+        { q: "The diameter of an interstellar dust particle causing friction on the front shields is measured at 0.000000032 meters. Represent this in standard scientific notation.", shortForm: "[Convert]: 0.000000032 to Scientific Notation", a: ["3.2x10^-8", "3.20x10^-8", "3.2*10^-8"] },
+        { q: "The main core reactor processes exactly 7.23 x 10^5 kilograms of raw dark-matter plasma. Convert this value to standard scalar/decimal formatting.", shortForm: "[Convert]: 7.23 x 10^5 to Standard Scalar Format", a: ["723000"] },
+        { q: "Sensor systems reveal a micro-crack structural anomaly measuring 8.05 x 10^-4 meters wide. Convert this into an ordinary decimal format.", shortForm: "[Convert]: 8.05 x 10^-4 to Standard Decimal", a: ["0.000805"] },
+        { q: "The speed of local space system signals is running at 299,000,000 m/s. Write down this speed in formal Scientific Notation format.", shortForm: "[Convert]: 299,000,000 to Scientific Notation", a: ["2.99x10^8", "2.99*10^8"] },
+        { q: "Total atomic hydrogen ions trapped within the engine array counts up to 0.00000109 mol/L. Render this in scientific notation standard form.", shortForm: "[Convert]: 0.00000109 to Scientific Notation", a: ["1.09x10^-6", "1.09*10^-6"] },
+        { q: "The mass of the entire propulsion module registers as 1,860,000 kg. Standardize this weight into standard scientific notation.", shortForm: "[Convert]: 1,860,000 to Scientific Notation", a: ["1.86x10^6", "1.86*10^6"] },
+        { q: "Hyper-drive charge time requires an internal electron delay of 0.000000000521 seconds. Express this timeline via scientific notation.", shortForm: "[Convert]: 0.000000000521 to Scientific Notation", a: ["5.21x10^-10", "5.21*10^-10"] }
+    ];
+
+    const round2Questions = [
+        { q: "SITUATION: The primary and secondary thrusters are outputting vector forces of (3.2 x 10^4 N) and (4.5 x 10^4 N) simultaneously. Combined force? [ADD THESE VALUES]", shortForm: "[Add]: (3.2 x 10^4) + (4.5 x 10^4)", a: ["7.7x10^4", "7.70x10^4", "77000"] },
+        { q: "SITUATION: The hyper-drive battery bank holds (6.0 x 10^7 J). An emergency wormhole jump instantly drains (2.5 x 10^6 J). Exact remaining kinetic energy? [SUBTRACT THESE VALUES]", shortForm: "[Subtract]: (6.0 x 10^7) - (2.5 x 10^6)", a: ["5.75x10^7", "57500000"] },
+        { q: "SITUATION: To map local sector star charts, multiply sector volume (1.2 x 10^5 m³) by density modifier (3.0 x 10^3). [MULTIPLY THESE VALUES]", shortForm: "[Multiply]: (1.2 x 10^5) * (3.0 x 10^3)", a: ["3.6x10^8", "3.60x10^8", "360000000"] },
+        { q: "SITUATION: Your engine burned through (8.4 x 10^8 kg) of fuel over a total timeline of (2.0 x 10^2 seconds). Divide fuel mass by time elapsed to find the burn rate. [DIVIDE THESE VALUES]", shortForm: "[Divide]: (8.4 x 10^8) / (2.0 x 10^2)", a: ["4.2x10^6", "4.20x10^6", "4200000"] },
+        { q: "SITUATION: Meteorite Alpha has a mass of (5.8 x 10^5 kg) while Meteorite Beta contains (1.9 x 10^4 kg). Sum up their combined weights. [ADD THESE VALUES]", shortForm: "[Add]: (5.8 x 10^5) + (1.9 x 10^4)", a: ["5.99x10^5", "599000"] },
+        { q: "SITUATION: Solar arrays collected (4.0 x 10^3 W). System hardware faults generated a heat loss of (8.5 x 10^2 W). Deduct loss to find net output. [SUBTRACT THESE VALUES]", shortForm: "[Subtract]: (4.0 x 10^3) - (8.5 x 10^2)", a: ["3.15x10^3", "3150"] },
+        { q: "SITUATION: The cargo bay has length (2.5 x 10^1 m), width (4.0 x 10^0 m), and height (2.0 x 10^0 m). Compute volume. [MULTIPLY THESE VALUES]", shortForm: "[Multiply]: 2.5x10^1 * 4.0x10^0 * 2.0x10^0", a: ["2.0x10^2", "2x10^2", "2.00x10^2", "200"] },
+        { q: "SITUATION: An automated weapon grid discharges an energy packet of (1.5 x 10^10 J) uniformly divided over (5.0 x 10^4) micro-relays. Energy per relay? [DIVIDE THESE VALUES]", shortForm: "[Divide]: (1.5 x 10^10) / (5.0 x 10^4)", a: ["3.0x10^5", "3x10^5", "300000"] }
+    ];
+
+    const round2DifficultQuestions = [
+        { q: "SITUATION: Main engine fields are reading critical outputs of (7.85 x 10^5 N) and (9.6 x 10^4 N). Combine them together with alignment check. [ADD THESE VALUES]", shortForm: "[CRITICAL Add]: (7.85 x 10^5) + (9.6 x 10^4)", a: ["8.81x10^5", "881000"] },
+        { q: "SITUATION: The life-support oxygen storage tank pressure of (4.11 x 10^6 Pa) drops due to a leak by (3.5 x 10^5 Pa). Resolve remaining pressure. [SUBTRACT THESE VALUES]", shortForm: "[CRITICAL Subtract]: (4.11 x 10^6) - (3.5 x 10^5)", a: ["3.76x10^6", "3760000"] },
+        { q: "SITUATION: Calculate dimensions: scale out (4.52 x 10^-3 m) scaled by an expansion factor of (1.2 x 10^-2). Find the product. [MULTIPLY THESE VALUES]", shortForm: "[CRITICAL Multiply]: (4.52 x 10^-3) * (1.2 x 10^-2)", a: ["5.424x10^-5", "0.00005424"] },
+        { q: "SITUATION: Divide subatomic particle velocity of (7.35 x 10^7 m/s) by the relative space-warp dampener setting of (1.5 x 10^-2). [DIVIDE THESE VALUES]", shortForm: "[CRITICAL Divide]: (7.35 x 10^7) / (1.5 x 10^-2)", a: ["4.9x10^9", "4.90x10^9", "4900000000"] },
+        { q: "SITUATION: Combine localized star radiation fluxes of (8.99 x 10^4 W/m²) and (3.11 x 10^3 W/m²) to determine total exposure. [ADD THESE VALUES]", shortForm: "[CRITICAL Add]: (8.99 x 10^4) + (3.11 x 10^3)", a: ["9.301x10^4", "93010"] },
+        { q: "SITUATION: An asteroid sample loses mass. Initial mass: (1.0 x 10^3 kg). Disintegration loss: (9.5 x 10^1 kg). Calculate remnant mass. [SUBTRACT THESE VALUES]", shortForm: "[CRITICAL Subtract]: (1.0 x 10^3) - (9.5 x 10^1)", a: ["9.05x10^2", "905"] },
+        { q: "SITUATION: Triple product alignment: Multiply (2.0 x 10^3) by (1.5 x 10^-1), then multiply that outcome by (4.2 x 10^2). [MULTIPLY THESE VALUES]", shortForm: "[CRITICAL Multiply]: (2.0x10^3) * (1.5x10^-1) * (4.2x10^2)", a: ["1.26x10^5", "126000"] },
+        { q: "SITUATION: Divide total computational warp-vectors of (2.844 x 10^12) by processing grid matrices numbering exactly (1.2 x 10^4). [DIVIDE THESE VALUES]", shortForm: "[CRITICAL Divide]: (2.844 x 10^12) / (1.2 x 10^4)", a: ["2.37x10^8", "237000000"] }
+    ];
+
+    const round3Questions = [
+        { q: "SITUATION: Scanning equipment lists the layer thickness as 450,000 centimeters. Convert this measurement into standard Meters (m).", shortForm: "[Convert Units]: 450,000 cm to Meters (m)", a: ["4500", "4500m"] },
+        { q: "SITUATION: Mechanical arm notes its longitudinal depth is 0.085 Kilometers. Convert this value to Meters (m).", shortForm: "[Convert Units]: 0.085 km to Meters (m)", a: ["85", "85m"] },
+        { q: "SITUATION: Sensor readings map out a pocket volume of 3.4 Liters. Convert this liquid volume value into Milliliters (mL).", shortForm: "[Convert Units]: 3.4 L to Milliliters (mL)", a: ["3400", "3400mL"] },
+        { q: "SITUATION: The lab scaled weight outputs a value of 78,500 Milligrams. Convert this mass into standard Grams (g).", shortForm: "[Convert Units]: 78,500 mg to Grams (g)", a: ["78.5", "78.5g"] },
+        { q: "SITUATION: Robotic diggers map out a line across a canyon measuring 5.2 Meters. Convert this distance into Millimeters (mm).", shortForm: "[Convert Units]: 5.2 m to Millimeters (mm)", a: ["5200", "5200mm"] },
+        { q: "SITUATION: Under deep sub-surface crusts, you dig up Dark-Iron mineral weighing 0.0094 Kilograms. Convert this into standard Grams (g).", shortForm: "[Convert Units]: 0.0094 kg to Grams (g)", a: ["9.4", "9.4g"] },
+        { q: "SITUATION: Gas atmospheric readings detect a pocket of gas spanning 12,500 Milliliters. Convert this volume to Liters (L).", shortForm: "[Convert Units]: 12,500 mL to Liters (L)", a: ["12.5", "12.5L"] },
+        { q: "SITUATION: Laser rulers report its total length is 0.68 Meters. Convert this length metric to Centimeters (cm).", shortForm: "[Convert Units]: 0.68 m to Centimeters (cm)", a: ["68", "68cm"] },
+        { q: "SITUATION: The ultimate core artifact payload specimen reads a weight of 4.1 Metric Tons (1 Ton = 1,000 kg). Convert into pure Kilograms (kg).", shortForm: "[Convert Units]: 4.1 Metric Tons to Kilograms (kg)", a: ["4100", "4100kg"] }
+    ];
+
+    const redemptionTier1 = [
+        { q: "RECOVER CODES (TIER 1): Express 0.00004 in Scientific Notation.", shortForm: "[Redeem T1]: 0.00004 to Sci Notation", a: ["4x10^-5", "4.0x10^-5"] },
+        { q: "RECOVER CODES (TIER 1): Convert 8.1 x 10^3 into a pure scalar integer.", shortForm: "[Redeem T1]: 8.1 x 10^3 to Integer", a: ["8100"] }
+    ];
+    const redemptionTier2 = [
+        { q: "RECOVER CODES (TIER 2): Combine outputs: (2.3 x 10^3) + (4.1 x 10^3). [ADD]", shortForm: "[Redeem T2]: (2.3x10^3) + (4.1x10^3)", a: ["6.4x10^3", "6400"] },
+        { q: "RECOVER CODES (TIER 2): Evaluate: (5.0 x 10^5) - (2.0 x 10^4). [SUBTRACT]", shortForm: "[Redeem T2]: (5.0x10^5) - (2.0x10^4)", a: ["4.8x10^5", "480000"] }
+    ];
+    const redemptionTier3 = [
+        { q: "RECOVER CODES (TIER 3): Compute: (2.0 x 10^-3) * (4.5 x 10^6). [MULTIPLY]", shortForm: "[Redeem T3]: (2.0x10^-3) * (4.5x10^6)", a: ["9.0x10^3", "9x10^3", "9000"] },
+        { q: "RECOVER CODES (TIER 3): Evaluate: (1.2 x 10^8) / (3.0 x 10^4). [DIVIDE]", shortForm: "[Redeem T3]: (1.2x10^8) / (3.0x10^4)", a: ["4.0x10^3", "4x10^3", "4000"] }
+    ];
+
+    const threatImmersiveNarratives = [
+        "☄️ COLLISION ALERT: A GIGANTIC METEOR SWARM HAS SUDDENLY APPORTIONED ON TARGET CHANNELS! EVASIVE COEFFICIENTS MUST BE INJECTED!",
+        "🚨 WARNING: AN UNIDENTIFIED TITANIC ALIEN ENTITY HAS INTERCEPTED THE SHIP'S LOCAL RADAR VECTOR FLUX! COMPUTE DEFENSE ALIGNMENTS!",
+        "🧲 GRAVITATIONAL ANOMALY DETECTED: A RUPTURED MINIATURE BLACK HOLE IS PULLING SHIP HULL ELEMENTS! HIGH-MASS EQUATIONS DEMANDED!"
+    ];
+
+    // --- GAME STATE VARIABLES ---
+    let currentGroup = { name: "", ship: "", members: "", section: "" };
+    let currentRound = 1;
+    let currentIdx = 0;
+    let fuelTank = 0;
+    const maxFuelCapacity = 400;
+    let r1Correct = 0, r2Correct = 0, r3Correct = 0;
+    let totalFuelConsumed = 0;
+    let isDifficultModeActive = false;
+    let redemptionUsesCount = 0; 
+    let activeThreatText = "";
+    let studentHistory = []; 
+
+    function generateStorageKey(groupName, sectionName) {
+        let cleanGroup = groupName.toLowerCase().replace(/[^a-z0-9]/gi, '');
+        let cleanSection = sectionName.toLowerCase().replace(/[^a-z0-9]/gi, '');
+        return `starbound_done_${cleanSection}_${cleanGroup}`;
+    }
+
+    function startMission() {
+        const name = document.getElementById('input-group-name').value.trim();
+        const ship = document.getElementById('input-ship-name').value.trim();
+        const section = document.getElementById('input-section').value.trim();
+        const members = document.getElementById('input-members').value.trim();
+
+        if(!name || !ship || !section || !members) {
+            alert("❌ Mission Rejected: All identity and starship registries must be completed before launching!");
+            return;
+        }
+
+        let blockKey = generateStorageKey(name, section);
+        if(localStorage.getItem(blockKey) !== null) {
+            document.getElementById('lockout-group-display').innerText = name;
+            document.getElementById('lockout-section-display').innerText = section;
+            
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('screen-lockout').classList.add('active');
+            return;
+        }
+
+        currentGroup = { name, ship, section, members };
+        currentRound = 1; currentIdx = 0; fuelTank = 0;
+        r1Correct = 0; r2Correct = 0; r3Correct = 0;
+        totalFuelConsumed = 0; isDifficultModeActive = false;
+        redemptionUsesCount = 0; activeThreatText = "";
+        studentHistory = [];
+
+        document.getElementById('hud-ship-name').innerText = currentGroup.ship.toUpperCase();
+
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById('screen-game').classList.add('active');
+        loadQuestion();
+    }
+
+    function updateFuelGaugeUI() {
+        let barContainer = document.getElementById('fuel-gauge-zone');
+        let barFill = document.getElementById('fuel-gauge-bar');
+        let barText = document.getElementById('fuel-gauge-text');
+
+        if (currentRound === 3) {
+            barContainer.style.display = "none";
+            return;
+        }
+
+        barContainer.style.display = "block";
+        let visualPct = Math.min(100, Math.max(0, (fuelTank / maxFuelCapacity) * 100));
+        barFill.style.width = visualPct + "%";
+        barText.innerText = `FUEL CONTAINER RESERVES: ${fuelTank} / ${maxFuelCapacity} L`;
+
+        if (fuelTank >= 150) {
+            barFill.style.backgroundColor = "var(--accent-green)";
+            barFill.style.animation = "none";
+        } else if (fuelTank >= 60 && fuelTank < 150) {
+            barFill.style.backgroundColor = "var(--accent-gold)";
+            barFill.style.animation = "none";
+        } else {
+            barFill.style.backgroundColor = "var(--accent-red)";
+            barFill.style.animation = "pulse 1s infinite";
+        }
+    }
+
+    function loadQuestion() {
+        document.getElementById('game-input').value = "";
+        document.getElementById('game-input').disabled = false;
+        document.getElementById('submit-ans-btn').style.display = "block";
+        document.getElementById('next-q-btn').style.display = "none";
+        
+        let feedbackElement = document.getElementById('game-feedback');
+        feedbackElement.style.display = "none";
+        feedbackElement.className = "feedback-zone";
+
+        let threatUi = document.getElementById('threat-alert');
+        if(currentRound === 2 && isDifficultModeActive && activeThreatText) {
+            threatUi.innerText = activeThreatText;
+            threatUi.style.display = "block";
+        } else {
+            threatUi.style.display = "none";
+        }
+
+        updateFuelGaugeUI();
+
+        if(currentRound === 1) {
+            document.getElementById('round-title').innerText = "🚀 ROUND 1: Scientific Notation Propulsion Init";
+            document.getElementById('hud-status').innerText = "Harvesting Fuel Energy Vectors...";
+            document.getElementById('hud-fuel').innerText = fuelTank + " L";
+            document.getElementById('hud-score').innerText = `${r1Correct}/${currentIdx}`;
+            document.getElementById('problem-text').innerText = round1Questions[currentIdx].q;
+        } 
+        else if(currentRound === 2) {
+            document.getElementById('round-title').innerText = "🌌 ROUND 2: Navigating Asteroid Fields (Operations)";
+            document.getElementById('hud-status').innerText = "Thruster Activations In Progress";
+            document.getElementById('hud-fuel').innerText = fuelTank + " L";
+            document.getElementById('hud-score').innerText = `${r2Correct}/${currentIdx}`;
+            
+            let qSet = isDifficultModeActive ? round2DifficultQuestions : round2Questions;
+            document.getElementById('problem-text').innerText = qSet[currentIdx].q;
+        } 
+        else if(currentRound === 3) {
+            document.getElementById('round-title').innerText = "💎 ROUND 3: Deep Planetary Mineral Harvesting";
+            document.getElementById('hud-status').innerText = "Extracting Exoplanet Geological Elements...";
+            document.getElementById('hud-fuel').innerText = "N/A (Landed)";
+            document.getElementById('hud-score').innerText = `${r3Correct}/${currentIdx}`;
+            document.getElementById('problem-text').innerText = round3Questions[currentIdx].q;
+        }
+    }
+
+    function checkAnswer() {
+        const rawAns = document.getElementById('game-input').value.trim();
+        if(!rawAns) { alert("Input space telemetries first!"); return; }
+
+        let sanitizedInput = rawAns.toLowerCase().replace(/\s+/g, '');
+        let isCorrect = false;
+        let currentQuestionObj;
+        let feedbackElement = document.getElementById('game-feedback');
+
+        document.getElementById('game-input').disabled = true;
+        document.getElementById('submit-ans-btn').style.display = "none";
+        document.getElementById('next-q-btn').style.display = "block";
+
+        if(currentRound === 1) {
+            currentQuestionObj = round1Questions[currentIdx];
+            isCorrect = currentQuestionObj.a.includes(sanitizedInput);
+            if(isCorrect) {
+                fuelTank += 50; r1Correct++;
+                feedbackElement.innerText = "✅ TELEMETRY ACCEPTED: Core systems successfully collected +50 L of Fuel reserves.";
+                feedbackElement.className = "feedback-zone feedback-correct";
+            } else {
+                fuelTank += 15;
+                feedbackElement.innerText = "⚠️ ERROR DETECTED: Low-efficiency configuration. Partial +15 L of Fuel collected.";
+                feedbackElement.className = "feedback-zone feedback-wrong";
+            }
+            studentHistory.push({ round: 1, idx: currentIdx + 1, shortText: currentQuestionObj.shortForm, userAns: rawAns, status: isCorrect ? "Correct" : "Incorrect" });
+        } 
+        else if(currentRound === 2) {
+            let cost = isDifficultModeActive ? 40 : 25;
+            currentQuestionObj = isDifficultModeActive ? round2DifficultQuestions[currentIdx] : round2Questions[currentIdx];
+            
+            if(fuelTank < cost) {
+                document.getElementById('game-input').disabled = false;
+                document.getElementById('submit-ans-btn').style.display = "block";
+                document.getElementById('next-q-btn').style.display = "none";
+                triggerRedemptionSequence();
+                return;
+            }
+
+            fuelTank -= cost;
+            totalFuelConsumed += cost;
+
+            isCorrect = currentQuestionObj.a.includes(sanitizedInput);
+            if(isCorrect) {
+                r2Correct++;
+                isDifficultModeActive = false; 
+                activeThreatText = "";
+                feedbackElement.innerText = `✅ MANEUVER SUCCESSFUL: Burned ${cost} L of fuel to dodge the crisis.`;
+                feedbackElement.className = "feedback-zone feedback-correct";
+            } else {
+                fuelTank -= cost;
+                totalFuelConsumed += cost;
+                feedbackElement.innerText = `❌ SYSTEM BACKWASH: Trajectory missed! Double fuel combustion penalty applied (Burned an extra ${cost} L)!`;
+                feedbackElement.className = "feedback-zone feedback-wrong";
+            }
+
+            studentHistory.push({ round: 2, idx: currentIdx + 1, shortText: currentQuestionObj.shortForm, userAns: rawAns, status: isCorrect ? "Correct" : "Incorrect" });
+        } 
+        else if(currentRound === 3) {
+            currentQuestionObj = round3Questions[currentIdx];
+            isCorrect = currentQuestionObj.a.includes(sanitizedInput);
+            if(isCorrect) { 
+                r3Correct++; 
+                feedbackElement.innerText = "✅ SCAN VERIFIED: Mineral extraction complete. Specimen safely secured in the cargo hold!";
+                feedbackElement.className = "feedback-zone feedback-correct";
+            } else {
+                feedbackElement.innerText = "❌ EXTRACTION FAILURE: Structural frequency mismatch. Mineral dissolved.";
+                feedbackElement.className = "feedback-zone feedback-wrong";
+            }
+
+            studentHistory.push({ round: 3, idx: currentIdx + 1, shortText: currentQuestionObj.shortForm, userAns: rawAns, status: isCorrect ? "Correct" : "Incorrect" });
+        }
+
+        feedbackElement.style.display = "block";
+        updateFuelGaugeUI();
+        
+        if(currentRound === 1) document.getElementById('hud-score').innerText = `${r1Correct}/${currentIdx + 1}`;
+        if(currentRound === 2) document.getElementById('hud-score').innerText = `${r2Correct}/${currentIdx + 1}`;
+        if(currentRound === 3) document.getElementById('hud-score').innerText = `${r3Correct}/${currentIdx + 1}`;
+        document.getElementById('hud-fuel').innerText = currentRound === 3 ? "N/A (Landed)" : fuelTank + " L";
+    }
+
+    function advanceQuestion() {
+        currentIdx++;
+        if(currentRound === 1 && currentIdx >= 8) {
+            currentRound = 2; currentIdx = 0;
+            alert(`Round 1 Complete! Readying thruster arrays for operational deployments...`);
+        } 
+        else if(currentRound === 2 && currentIdx >= 8) {
+            currentRound = 3; currentIdx = 0;
+            alert(`Round 2 Complete! Spaceship landed. Moving to mineral metric extraction...`);
+        } 
+        else if(currentRound === 3 && currentIdx >= 9) {
+            displayResults();
+            return;
+        }
+        loadQuestion();
+    }
+
+    let activeRedemptionQuestion;
+    function triggerRedemptionSequence() {
+        document.getElementById('overlay').style.display = "block";
+        document.getElementById('redemption-modal').style.display = "block";
+        
+        redemptionUsesCount++;
+        let selectedPool;
+
+        if(redemptionUsesCount === 1) selectedPool = redemptionTier1;
+        else if(redemptionUsesCount === 2) selectedPool = redemptionTier2;
+        else selectedPool = redemptionTier3;
+
+        activeRedemptionQuestion = selectedPool[Math.floor(Math.random() * selectedPool.length)];
+        document.getElementById('redemption-text').innerText = activeRedemptionQuestion.q;
+    }
+
+    function submitRedemption() {
+        const val = document.getElementById('redemption-input').value.trim().toLowerCase().replace(/\s+/g, '');
+        if(activeRedemptionQuestion.a.includes(val)) {
+            fuelTank += 60; 
+            isDifficultModeActive = true; 
+            activeThreatText = threatImmersiveNarratives[Math.floor(Math.random() * threatImmersiveNarratives.length)];
+
+            alert("🚀 Emergency bypass completed! Warning: Threat settings escalated!");
+            
+            document.getElementById('overlay').style.display = "none";
+            document.getElementById('redemption-modal').style.display = "none";
+            document.getElementById('redemption-input').value = "";
+            loadQuestion();
+        } else {
+            alert("❌ Override failure. Coordinates mismatch!");
+        }
+    }
+
+    function displayResults() {
+        let lockKey = generateStorageKey(currentGroup.name, currentGroup.section);
+        localStorage.setItem(lockKey, "completed");
+
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById('screen-results').classList.add('active');
+
+        document.getElementById('mineral-celebration').innerText = `Congratulations, you successfully mined ${r3Correct} Minerals!`;
+        document.getElementById('summary-group').innerText = currentGroup.name;
+        document.getElementById('summary-ship').innerText = currentGroup.ship.toUpperCase();
+        document.getElementById('summary-section').innerText = currentGroup.section;
+        document.getElementById('res-r1').innerText = r1Correct;
+        document.getElementById('res-r2').innerText = r2Correct;
+        document.getElementById('res-r3').innerText = r3Correct;
+        
+        let fuelCollected = (r1Correct * 50) + ((8 - r1Correct) * 15);
+        document.getElementById('res-fuel-col').innerText = fuelCollected;
+        document.getElementById('res-fuel-con').innerText = totalFuelConsumed;
+
+        let tbody = document.getElementById('summary-log-rows');
+        tbody.innerHTML = "";
+        studentHistory.forEach(item => {
+            tbody.innerHTML += `
+                <tr>
+                    <td>Round ${item.round} (Q${item.idx})</td>
+                    <td><code style="color:var(--accent-blue); font-weight:bold;">${item.shortText}</code></td>
+                    <td><strong>${item.userAns}</strong></td>
+                    <td style="color: ${item.status === 'Correct' ? '#56d364' : '#f85149'}; font-weight: bold;">${item.status}</td>
+                </tr>
+            `;
+        });
+    }
+
+    function generatePDFReport() {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        
+        let fuelCollected = (r1Correct * 50) + ((8 - r1Correct) * 15);
+        let timestamp = new Date().toLocaleString();
+
+        doc.setFillColor(13, 17, 23);
+        doc.rect(0, 0, 220, 40, 'F');
+        doc.setTextColor(240, 246, 252);
+        doc.setFont("Helvetica", "bold");
+        doc.setFontSize(22);
+        doc.text("STAR-FLEET OFFICIAL MISSION DEBRIEF", 14, 26);
+        
+        doc.setDrawColor(48, 54, 61);
+        doc.setFillColor(245, 247, 250);
+        doc.rect(14, 46, 182, 42, 'F');
+        doc.setTextColor(30, 30, 30);
+        doc.setFontSize(11);
+        doc.setFont("Helvetica", "bold");
+        doc.text(`GROUP NAME:      ${currentGroup.name.toUpperCase()}`, 18, 53);
+        doc.text(`STARSHIP VESSEL: ${currentGroup.ship.toUpperCase()}`, 18, 61);
+        doc.text(`SECTION:         ${currentGroup.section.toUpperCase()}`, 18, 69);
+        doc.setFont("Helvetica", "normal");
+        doc.text(`Crew Registry:   ${currentGroup.members}`, 18, 77);
+        doc.text(`Timestamp:       ${timestamp}`, 18, 84);
+
+        doc.setFont("Helvetica", "bold");
+        doc.setFontSize(14);
+        doc.text("PERFORMANCE TELEMETRY MATRIX", 14, 102);
+        doc.line(14, 105, 196, 105);
+
+        doc.setFontSize(11);
+        doc.setFont("Helvetica", "normal");
+        doc.text(`• Round 1 - Scientific Notation Accuracy:  ${r1Correct} / 8 Correct`, 16, 114);
+        doc.text(`• Round 2 - Operational Exigency Accuracy:  ${r2Correct} / 8 Correct`, 16, 122);
+        doc.text(`• Round 3 - Unit Extraction Metric Conversion: ${r3Correct} / 9 Correct`, 16, 130);
+        doc.text(`• Fuel Core Energy Gathered (R1):        ${fuelCollected} L`, 16, 138);
+        doc.text(`• Fuel Core Volume Consumed (R2):       ${totalFuelConsumed} L`, 16, 146);
+        
+        doc.setFont("Helvetica", "bold");
+        doc.text(`• TOTAL EXOPLANET MINERAL PAYLOAD CAPTURED: ${r3Correct} CERTIFIED MINERALS`, 16, 156);
+
+        doc.setFontSize(14);
+        doc.text("ITEM-BY-ITEM SHORT TRACKING DATA LOG", 14, 170);
+        doc.line(14, 173, 196, 173);
+
+        let y = 181;
+        doc.setFontSize(9);
+        
+        doc.setFillColor(22, 27, 34);
+        doc.rect(14, y, 182, 7, 'F');
+        doc.setTextColor(255, 255, 255);
+        doc.setFont("Helvetica", "bold");
+        doc.text("Item ID", 16, y + 5);
+        doc.text("Problem Math To Solve", 38, y + 5);
+        doc.text("User Input Response", 125, y + 5);
+        doc.text("Evaluation", 170, y + 5);
+        
+        y += 7;
+        doc.setTextColor(0, 0, 0);
+
+        studentHistory.forEach((item, index) => {
+            if (y > 275) {
+                doc.addPage();
+                y = 20;
+            }
+            
+            doc.setFont("Helvetica", "normal");
+            doc.setFillColor(index % 2 === 0 ? 255 : 243, index % 2 === 0 ? 255 : 243, index % 2 === 0 ? 255 : 243);
+            doc.rect(14, y, 182, 8, 'F');
+            
+            doc.text(`R${item.round} Q${item.idx}`, 16, y + 5);
+            
+            let shortDesc = item.shortText.substring(0, 48);
+            doc.setFont("Courier", "bold");
+            doc.text(shortDesc, 38, y + 5);
+            
+            doc.setFont("Helvetica", "normal");
+            let cleanAns = item.userAns.substring(0, 24);
+            doc.text(cleanAns, 125, y + 5);
+            
+            if(item.status === "Correct") {
+                doc.setFont("Helvetica", "bold");
+                doc.setTextColor(35, 134, 54);
+                doc.text("CORRECT ✓", 170, y + 5);
+            } else {
+                doc.setFont("Helvetica", "bold");
+                doc.setTextColor(218, 54, 51);
+                doc.text("FAILED ✗", 170, y + 5);
+            }
+            doc.setTextColor(0, 0, 0);
+            y += 8;
+        });
+
+        let cryptoCode = "SF-" + Math.floor(Math.random() * 900000 + 100000) + "-SECURE-" + r3Correct + "M";
+        doc.setFont("Courier", "italic");
+        doc.setFontSize(8);
+        doc.setTextColor(120, 120, 120);
+        doc.text(`System Security Token: ${cryptoCode} - Verified Authentic Instructor Receipt Data String`, 14, 288);
+
+        doc.save(`Mission_Report_${currentGroup.name.replace(/[^a-z0-9]/gi, '_')}.pdf`);
+    }
+</script>
+</body>
+</html>
